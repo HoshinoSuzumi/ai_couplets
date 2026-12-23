@@ -4,6 +4,7 @@ import { shareUrl, type Work } from "~/utils/couplet";
 const props = defineProps<{ work: Work; disabled: boolean }>();
 const emit = defineEmits<{
   edit: [];
+  scene: [];
   notify: [message: string, failed?: boolean];
 }>();
 const pending = ref<"link" | "image" | "download">();
@@ -79,6 +80,9 @@ async function save(action: "image" | "download") {
     <button class="ui-action" :disabled="disabled || !!pending" @click="emit('edit')">
       <Icon name="tabler:pencil" />修改联文
     </button>
+    <button class="ui-action" :disabled="disabled || !!pending" @click="emit('scene')">
+      <Icon name="tabler:photo-plus" />实景试贴
+    </button>
     <button class="ui-action" :disabled="disabled || !!pending" @click="save('image')">
       <Icon v-if="pending === 'image'" class="spinning" name="tabler:loader-2" />
       <Icon v-else name="tabler:copy" />复制图片
@@ -113,7 +117,7 @@ async function save(action: "image" | "download") {
 <style scoped>
 .actions {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 6px;
   width: 100%;
   padding: 4px;
@@ -170,7 +174,7 @@ h2 { font: 26px/1.3 var(--kai); }
 p { font-size: 14px; color: var(--muted); margin: 10px 0 14px; }
 input { width: 100%; padding: 10px; font-size: 16px; background: var(--field); border: 1px solid var(--border); border-radius: 6px; }
 
-@container display (max-width: 435px) {
+@container display (max-width: 500px) {
   .actions { padding: 3px; gap: 4px; }
   .ui-action { flex-direction: column; gap: 3px; min-height: 50px; font-size: 12px; }
   .ui-action .iconify { font-size: 19px; }

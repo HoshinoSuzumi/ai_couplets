@@ -13,6 +13,7 @@ const { generateCouplet, generating, cancel } = useCoupletGenerator();
 const history = useCoupletHistory();
 const { entries } = history;
 const historyDialog = useTemplateRef("historyDialog");
+const sceneStudio = useTemplateRef("sceneStudio");
 const preview = useTemplateRef("preview");
 const editor = useTemplateRef("editor");
 
@@ -157,6 +158,7 @@ watch(settings, () => {
           :work="work"
           :disabled="generating || editing"
           @edit="edit('upperLine')"
+          @scene="sceneStudio?.show()"
           @notify="notify"
         />
         <span class="sr-only" aria-live="polite">{{ couplet.banner }}，{{ couplet.upperLine }}，{{ couplet.lowerLine }}</span>
@@ -214,6 +216,7 @@ watch(settings, () => {
       @choose="restore"
       @remove="history.remove"
     />
+    <SceneStudio ref="sceneStudio" :work="work" @notify="notify" />
 
     <Transition name="notice">
       <div v-if="notice" role="status" class="notice">
