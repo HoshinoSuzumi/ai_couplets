@@ -42,8 +42,7 @@ defineExpose({ coupletsRef });
         :class="{
           'text-rtl': firstLineOnRight,
         }"
-        >{{ couplet?.横批 }}</span
-      >
+        >{{ couplet?.banner }}</span>
     </div>
 
     <div class="flex justify-between items-center w-full">
@@ -52,7 +51,7 @@ defineExpose({ coupletsRef });
         contenteditable
         class="couplets text-vertical text-4xl sm:text-5xl text-center px-3 py-4"
       >
-        {{ firstLineOnRight ? couplet?.下联 : couplet?.上联 }}
+        {{ firstLineOnRight ? couplet?.lowerLine : couplet?.upperLine }}
       </div>
 
       <!-- 福字 -->
@@ -63,7 +62,7 @@ defineExpose({ coupletsRef });
         <span
           class="absolute inset-0 flex justify-center items-center font-bold text-5xl sm:text-7xl transform -rotate-45"
         >
-          {{ replaceFu ? couplet?.总结 : "福" }}
+          {{ replaceFu ? couplet?.summary : "福" }}
         </span>
       </div>
 
@@ -72,7 +71,7 @@ defineExpose({ coupletsRef });
         contenteditable
         class="couplets text-vertical text-4xl sm:text-5xl text-center px-3 py-4"
       >
-        {{ firstLineOnRight ? couplet?.上联 : couplet?.下联 }}
+        {{ firstLineOnRight ? couplet?.upperLine : couplet?.lowerLine }}
       </div>
     </div>
   </div>

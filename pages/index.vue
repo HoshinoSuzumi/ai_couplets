@@ -12,10 +12,10 @@ const { copy, copied } = useClipboard();
 const { generateCouplet } = useCoupletGenerator();
 
 const couplet = ref<Couplet | null>({
-  上联: "春风送暖花千树",
-  下联: "瑞雪迎祥福满门",
-  横批: "吉祥如意",
-  总结: "福",
+  upperLine: "春风送暖花千树",
+  lowerLine: "瑞雪迎祥福满门",
+  banner: "吉祥如意",
+  summary: "福",
 });
 
 const coupletsComp = useTemplateRef("couplets");
@@ -34,18 +34,29 @@ const onGenerateClick = async () => {
   useTrackEvent("search", {
     search_term: input_prompt.value || "No prompt",
   });
-  const coup = await generateCouplet({
-    prompt: input_prompt.value,
-  });
-  couplet.value = coup;
-  generating.value = false;
-  setTimeout(() => {
-    // 冗余埋点
-    useTrackEvent("generate_couplet", {
-      prompt: input_prompt.value || "No prompt",
-      couplet: [coup.横批, coup.上联, coup.下联, coup.总结].join(","),
+  try {
+    const coup = await generateCouplet({
+      prompt: input_prompt.value,
     });
-  }, 200);
+    couplet.value = coup;
+    setTimeout(() => {
+      // 冗余埋点
+      useTrackEvent("generate_couplet", {
+        prompt: input_prompt.value || "No prompt",
+        couplet: [
+          coup.banner,
+          coup.upperLine,
+          coup.lowerLine,
+          coup.summary,
+        ].join(","),
+      });
+    }, 200);
+  } catch (e) {
+    console.error(e);
+    alert("生成对联失败，请稍后重试");
+  } finally {
+    generating.value = false;
+  }
 };
 
 const onCopyClick = async () => {
@@ -83,7 +94,7 @@ const onDownloadClick = async () => {
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `${couplet.value?.横批}_${couplet.value?.总结}_AI 对联.png`;
+      a.download = `${couplet.value?.banner}_${couplet.value?.summary}_AI 对联.png`;
       a.click();
       URL.revokeObjectURL(url);
     }
@@ -96,12 +107,20 @@ const onDownloadClick = async () => {
 };
 
 const onShareClick = async () => {
+  const shareCouplet = couplet.value
+    ? {
+        upperLine: couplet.value.upperLine,
+        lowerLine: couplet.value.lowerLine,
+        banner: couplet.value.banner,
+        summary: couplet.value.summary,
+      }
+    : null;
   const url = `我用 AI 对联生成器生成了一副对联，你也来试试吧！
-「${couplet.value?.上联}，${couplet.value?.下联}」
-  横批：${couplet.value?.横批}
+「${couplet.value?.upperLine}，${couplet.value?.lowerLine}」
+  横批：${couplet.value?.banner}
 ${window.location.origin}/?prompt=${encodeURIComponent(
     input_prompt.value
-  )}&couplets=${encodeURIComponent(JSON.stringify(couplet.value))}&invertFu=${
+  )}&couplets=${encodeURIComponent(JSON.stringify(shareCouplet))}&invertFu=${
     invertFu.value
   }&invertCouplet=${invertCouplet.value}&blackText=${blackText.value}&reFu=${
     replaceFu.value
@@ -128,7 +147,15 @@ onMounted(() => {
   const p_replaceFu = params.get("reFu");
 
   if (p_prompt) input_prompt.value = p_prompt;
-  if (p_couplets) couplet.value = JSON.parse(p_couplets);
+  if (p_couplets) {
+    const parsed = JSON.parse(p_couplets);
+    couplet.value = {
+      upperLine: parsed.upperLine ?? parsed.上联 ?? "",
+      lowerLine: parsed.lowerLine ?? parsed.下联 ?? "",
+      banner: parsed.banner ?? parsed.横批 ?? "",
+      summary: parsed.summary ?? parsed.总结 ?? "",
+    };
+  }
   if (p_invertFu) invertFu.value = p_invertFu === "true";
   if (p_invertCouplet) invertCouplet.value = p_invertCouplet === "true";
   if (p_blackText) blackText.value = p_blackText === "true";

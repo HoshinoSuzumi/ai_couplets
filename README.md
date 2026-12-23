@@ -28,7 +28,7 @@
 | OPENAI_ENDPOINT | OpenAI API 的访问端点     | `https://api.deepseek.com/v1`|
 | OPENAI_MODEL    | 使用的 OpenAI 模型名称    | `deepseek-chat`      |
 | OPENAI_API_KEY  | OpenAI 的 API 密钥        | `your-api-key`          |
-| MAX_TOKENS      | 生成文本的最大 token 数量 | `100`                   |
+| MAX_TOKENS      | 生成文本的最大 token 数量 | `256`                   |
 
 ## 开发 Development
 
