@@ -109,6 +109,11 @@ button:disabled:not(.sheet) {
 .iconify {
   flex-shrink: 0;
   font-size: 1.25em;
+  font-size: round(1.25em, 1px);
+  -webkit-mask-size: contain;
+  mask-size: contain;
+  -webkit-mask-position: center;
+  mask-position: center;
 }
 
 .ui-action {
