@@ -11,6 +11,8 @@
     "postinstall": "nuxt prepare"
   },
   "dependencies": {
+    "@fontsource/ma-shan-zheng": "^5.3.2",
+    "@fontsource/zhi-mang-xing": "^5.3.1",
     "@nuxt/fonts": "^1.2.2",
     "@nuxt/image": "^2.2.1",
     "@nuxtjs/seo": "^6.2.1",

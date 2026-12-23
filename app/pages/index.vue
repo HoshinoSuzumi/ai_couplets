@@ -1,317 +1,448 @@
-<script lang="ts" setup>
-import { toBlob } from "html-to-image";
-import { useClipboardItems } from "@vueuse/core";
+<script setup lang="ts">
 import type { Couplet } from "#shared/types";
+import {
+  defaultStyle,
+  exampleCouplet,
+  readCouplet,
+  readStyle,
+  type TextField,
+  type Work,
+} from "~/utils/couplet";
 
-useHead({
-  title: "生成对联",
-});
+const { generateCouplet, generating, cancel } = useCoupletGenerator();
+const history = useCoupletHistory();
+const { entries } = history;
+const historyDialog = useTemplateRef("historyDialog");
+const preview = useTemplateRef("preview");
+const editor = useTemplateRef("editor");
 
-const { copy, copied } = useClipboard();
-
-const { generateCouplet } = useCoupletGenerator();
-
-const couplet = ref<Couplet | null>({
-  upperLine: "春风送暖花千树",
-  lowerLine: "瑞雪迎祥福满门",
-  banner: "吉祥如意",
-  summary: "福",
-});
-
-const coupletsComp = useTemplateRef("couplets");
-
-const input_prompt = ref("");
-const invertFu = ref(false);
-const invertCouplet = ref(false);
-const blackText = ref(false);
-const replaceFu = ref(true);
-
-const generating = ref(false);
-const copingOrDownloading = ref(false);
-
-const onGenerateClick = async () => {
-  generating.value = true;
-  useTrackEvent("search", {
-    search_term: input_prompt.value || "No prompt",
-  });
+const params = useRequestURL().searchParams;
+const shared = params.get("couplets");
+let initialCouplet: Couplet | undefined;
+if (shared) {
   try {
-    const coup = await generateCouplet({
-      prompt: input_prompt.value,
-    });
-    couplet.value = coup;
-    setTimeout(() => {
-      // 冗余埋点
-      useTrackEvent("generate_couplet", {
-        prompt: input_prompt.value || "No prompt",
-        couplet: [
-          coup.banner,
-          coup.upperLine,
-          coup.lowerLine,
-          coup.summary,
-        ].join(","),
-      });
-    }, 200);
-  } catch (e) {
-    console.error(e);
-    alert("生成对联失败，请稍后重试");
-  } finally {
-    generating.value = false;
+    initialCouplet = readCouplet(JSON.parse(shared));
+  } catch {
+    // A truncated share link can still open the editor with the example.
   }
-};
+  if (!initialCouplet) {
+    onMounted(() => notify("分享链接不完整，已显示示例春联", true));
+  }
+}
+const prompt = ref((params.get("prompt") || "").slice(0, 100));
+const writtenFor = ref(initialCouplet ? prompt.value : undefined);
+const couplet = ref(initialCouplet ?? { ...exampleCouplet });
+const settings = ref(readStyle(params));
+const draft = ref<Couplet>({ ...couplet.value });
+const active = ref<TextField>();
+const editing = computed(() => active.value !== undefined);
+const revision = ref(0);
+const styling = ref(false);
+const error = ref("");
+const notice = ref<{ message: string; failed: boolean }>();
+const { start: hideNotice } = useTimeoutFn(() => (notice.value = undefined), 2800, { immediate: false });
 
-const onCopyClick = async () => {
-  const cRef = coupletsComp.value?.coupletsRef;
-  if (!cRef) return;
-  copingOrDownloading.value = true;
-  try {
-    const blob = await toBlob(cRef, {
-      includeQueryParams: true,
-    });
-    const { copy, isSupported } = useClipboardItems();
-    if (!isSupported.value) {
-      alert("当前浏览器不支持复制图片到剪贴板");
-      return;
+const work = computed<Work>(() => ({
+  couplet: couplet.value,
+  style: settings.value,
+  prompt: writtenFor.value ?? "",
+}));
+
+function notify(message: string, failed = false) {
+  notice.value = { message, failed };
+  hideNotice();
+}
+
+function showResult(replay = true) {
+  styling.value = false;
+  if (replay) revision.value++;
+  nextTick(() => {
+    const node = preview.value;
+    if (node && node.getBoundingClientRect().top < 0) {
+      node.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
     }
-    if (blob) await copy([new ClipboardItem({ "image/png": blob })]);
-    alert("已复制图片到剪贴板");
-  } catch (e) {
-    console.error(e);
-    alert("复制失败，当前浏览器可能不支持复制图片");
-  } finally {
-    copingOrDownloading.value = false;
-  }
-};
-
-const onDownloadClick = async () => {
-  const cRef = coupletsComp.value?.coupletsRef;
-  if (!cRef) return;
-  copingOrDownloading.value = true;
-  try {
-    const blob = await toBlob(cRef, {
-      includeQueryParams: true,
-    });
-    if (blob) {
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `${couplet.value?.banner}_${couplet.value?.summary}_AI 对联.png`;
-      a.click();
-      URL.revokeObjectURL(url);
-    }
-  } catch (e) {
-    console.error(e);
-    alert("下载失败，请重试");
-  } finally {
-    copingOrDownloading.value = false;
-  }
-};
-
-const onShareClick = async () => {
-  const shareCouplet = couplet.value
-    ? {
-        upperLine: couplet.value.upperLine,
-        lowerLine: couplet.value.lowerLine,
-        banner: couplet.value.banner,
-        summary: couplet.value.summary,
-      }
-    : null;
-  const url = `我用 AI 对联生成器生成了一副对联，你也来试试吧！
-「${couplet.value?.upperLine}，${couplet.value?.lowerLine}」
-  横批：${couplet.value?.banner}
-${window.location.origin}/?prompt=${encodeURIComponent(
-    input_prompt.value
-  )}&couplets=${encodeURIComponent(JSON.stringify(shareCouplet))}&invertFu=${
-    invertFu.value
-  }&invertCouplet=${invertCouplet.value}&blackText=${blackText.value}&reFu=${
-    replaceFu.value
-  }`;
-
-  await copy(url);
-  if (copied.value) {
-    alert("已复制分享链接");
-  }
-  useTrackEvent("share", {
-    method: "copy",
-    content_type: "text",
-    content_id: url,
   });
-};
+}
 
-onMounted(() => {
-  const params = new URLSearchParams(window.location.search);
-  const p_prompt = params.get("prompt");
-  const p_couplets = params.get("couplets");
-  const p_invertFu = params.get("invertFu");
-  const p_invertCouplet = params.get("invertCouplet");
-  const p_blackText = params.get("blackText");
-  const p_replaceFu = params.get("reFu");
-
-  if (p_prompt) input_prompt.value = p_prompt;
-  if (p_couplets) {
-    const parsed = JSON.parse(p_couplets);
-    couplet.value = {
-      upperLine: parsed.upperLine ?? parsed.上联 ?? "",
-      lowerLine: parsed.lowerLine ?? parsed.下联 ?? "",
-      banner: parsed.banner ?? parsed.横批 ?? "",
-      summary: parsed.summary ?? parsed.总结 ?? "",
-    };
+async function generate() {
+  if (generating.value || editing.value) return;
+  error.value = "";
+  const theme = prompt.value.trim();
+  useTrackEvent("search", { search_term: theme || "No prompt" });
+  try {
+    const result = await generateCouplet(theme);
+    if (!result) return;
+    couplet.value = result;
+    writtenFor.value = theme;
+    history.save(work.value);
+    showResult();
+    useTrackEvent("generate_couplet", { prompt: theme || "No prompt" });
+  } catch {
+    error.value = "未能生成，请稍后重试";
   }
-  if (p_invertFu) invertFu.value = p_invertFu === "true";
-  if (p_invertCouplet) invertCouplet.value = p_invertCouplet === "true";
-  if (p_blackText) blackText.value = p_blackText === "true";
-  if (p_replaceFu) replaceFu.value = p_replaceFu === "true";
-});
+}
+
+function restore(entry: Work) {
+  couplet.value = { ...entry.couplet };
+  prompt.value = entry.prompt;
+  writtenFor.value = entry.prompt;
+  settings.value = { ...entry.style };
+  error.value = "";
+  showResult();
+}
+
+let initialStyle = { ...defaultStyle };
+let returnFocus: HTMLElement | null;
+
+async function edit(field: TextField) {
+  styling.value = false;
+  if (!editing.value) {
+    returnFocus = document.activeElement as HTMLElement | null;
+    initialStyle = { ...settings.value };
+    draft.value = { ...couplet.value };
+    error.value = "";
+  }
+  active.value = field;
+  await nextTick();
+  editor.value?.focus(field);
+}
+
+function finishEdit(save: boolean) {
+  if (!editing.value) return;
+  if (save) {
+    couplet.value = { ...draft.value };
+    history.save(work.value);
+    notify("联文已修改");
+    showResult(false);
+  } else {
+    settings.value = initialStyle;
+  }
+  active.value = undefined;
+  error.value = "";
+  nextTick(() => returnFocus?.focus({ preventScroll: true }));
+}
+
+function toggleSettings() {
+  styling.value = !styling.value;
+  // Place the controls and the preview together when a small screen is scrolled.
+  if (styling.value && preview.value && preview.value.getBoundingClientRect().top < 0) {
+    preview.value.scrollIntoView({ block: "start" });
+  }
+}
+
+watch(prompt, () => { error.value = ""; });
+watch(settings, () => {
+  if (!editing.value) history.updateStyle(work.value);
+}, { deep: true });
+
 </script>
 
 <template>
-  <div class="container max-w-[1280px] mx-auto p-4">
-    <Topbar class="mb-10" />
+  <div class="studio">
+    <Topbar :busy="generating || editing" @history="historyDialog?.show()" />
 
-    <div class="flex flex-col sm:flex-row items-center gap-12">
-      <div class="w-full sm:w-[600px] mx-auto">
-        <SpringFestivalCouplets
-          ref="couplets"
-          :couplet="couplet!"
-          :invert-fu="invertFu"
-          :black-text="blackText"
-          :first-line-on-right="invertCouplet"
-          :replace-fu="replaceFu"
-        />
-      </div>
-
-      <div class="flex-1">
-        <div class="space-y-2">
-          <textarea
-            v-model="input_prompt"
-            placeholder="你想生成什么主题的对联？"
-            :maxlength="100"
-            :rows="4"
-            :disabled="generating"
+    <main>
+      <section ref="preview" class="display" aria-label="春联作品">
+        <div class="mount">
+          <SpringFestivalCouplets
+            :couplet="editing ? draft : couplet"
+            :settings="settings"
+            :revision="revision"
+            :writing="generating"
+            :active-field="active"
+            @edit="edit"
           />
-          <div class="space-y-4">
-            <Button @click="onGenerateClick" :loading="generating" block>
-              生成对联
-            </Button>
-            <div
-              class="w-full h-[1px] bg-neutral-200/50 dark:bg-neutral-700/50"
-            ></div>
-            <div class="flex items-center justify-between gap-2 flex-wrap">
-              <div class="flex items-center gap-2">
-                <label class="toggle">
-                  <input v-model="invertFu" type="checkbox" />
-                  <span class="slider"></span>
-                </label>
-                <span class="text-neutral-500 dark:text-neutral-400">
-                  反转福字
-                </span>
-              </div>
-              <div class="flex items-center gap-2">
-                <label class="toggle">
-                  <input v-model="invertCouplet" type="checkbox" />
-                  <span class="slider"></span>
-                </label>
-                <span class="text-neutral-500 dark:text-neutral-400">
-                  反转对联
-                </span>
-              </div>
-              <div class="flex items-center gap-2">
-                <label class="toggle">
-                  <input v-model="replaceFu" type="checkbox" />
-                  <span class="slider"></span>
-                </label>
-                <span class="text-neutral-500 dark:text-neutral-400">
-                  替换福字
-                </span>
-              </div>
-              <div class="flex items-center gap-2">
-                <label class="toggle">
-                  <input v-model="blackText" type="checkbox" />
-                  <span class="slider"></span>
-                </label>
-                <span class="text-neutral-500 dark:text-neutral-400">
-                  {{ blackText ? "黑" : "黄" }}字
-                </span>
-              </div>
-            </div>
-            <div
-              class="w-full h-[1px] bg-neutral-200/50 dark:bg-neutral-700/50"
-            ></div>
-            <div class="grid grid-cols-2 gap-3">
-              <Button soft @click="onShareClick" block>分享链接</Button>
-              <Button
-                soft
-                @click="onCopyClick"
-                :loading="copingOrDownloading"
-                block
-              >
-                复制图片
-              </Button>
-              <Button
-                soft
-                @click="onDownloadClick"
-                :loading="copingOrDownloading"
-                block
-                class="col-span-2"
-              >
-                下载图片
-              </Button>
-            </div>
-          </div>
         </div>
+        <CoupletActions
+          :work="work"
+          :disabled="generating || editing"
+          @edit="edit('upperLine')"
+          @notify="notify"
+        />
+        <span class="sr-only" aria-live="polite">{{ couplet.banner }}，{{ couplet.upperLine }}，{{ couplet.lowerLine }}</span>
+      </section>
+
+      <div class="panel" :class="{ styling }">
+        <div class="panel-header">
+          <h1 class="panel-title">
+            <span class="title-text">{{ editing ? "修改联文" : "写副春联" }}</span>
+            <span class="title-style">春联样式</span>
+            <span class="imprint" aria-hidden="true">迎春</span>
+          </h1>
+          <p v-if="editing && error" class="form-error" role="alert">{{ error }}</p>
+          <button
+            v-if="!editing"
+            type="button"
+            class="ui-action style-toggle"
+            :aria-expanded="styling"
+            aria-controls="style-options"
+            :disabled="generating"
+            @click="toggleSettings"
+          >
+            <Icon :name="styling ? 'tabler:arrow-left' : 'tabler:adjustments-horizontal'" />
+            {{ styling ? "返回创作" : "调样式" }}
+          </button>
+        </div>
+        <CoupletComposer
+          v-model="prompt"
+          :inert="editing"
+          :generating="generating"
+          :error="editing ? '' : error"
+          :repeat="writtenFor === prompt.trim()"
+          @generate="generate"
+          @cancel="cancel"
+        />
+        <CoupletEditor
+          ref="editor"
+          v-model="draft"
+          v-model:replace-fu="settings.replaceFu"
+          v-model:error="error"
+          :inert="!editing"
+          @focus="active = $event"
+          @save="finishEdit(true)"
+          @cancel="finishEdit(false)"
+        />
+        <CoupletSettings id="style-options" v-model="settings" :subject="(editing ? draft : couplet).summary" />
       </div>
-    </div>
+    </main>
 
     <Footer />
+    <HistoryDialog
+      ref="historyDialog"
+      :entries="entries"
+      :limit="history.limit"
+      @choose="restore"
+      @remove="history.remove"
+    />
+
+    <Transition name="notice">
+      <div v-if="notice" role="status" class="notice">
+        <Icon :name="notice.failed ? 'tabler:alert-circle' : 'tabler:check'" />
+        {{ notice.message }}
+      </div>
+    </Transition>
   </div>
 </template>
 
-<style>
-@reference "tailwindcss";
-/* Toggle */
-.toggle {
+<style scoped>
+.studio {
+  isolation: isolate;
   position: relative;
-  display: inline-block;
-  @apply h-6 w-10;
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+  overflow: clip;
 }
 
-.toggle input {
-  opacity: 0;
-  width: 0;
-  height: 0;
-}
-
-.toggle input:checked + .slider {
-  @apply bg-amber-500;
-}
-
-.toggle input:checked + .slider:before {
-  @apply bg-white dark:bg-neutral-50 translate-x-4;
-}
-
-.slider {
-  position: absolute;
-  cursor: pointer;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  transition: 0.4s;
-  border-radius: 34px;
-  @apply bg-neutral-300 dark:bg-neutral-700;
-}
-
-.slider:before {
+.studio::before, .studio::after {
   content: "";
-  @apply absolute w-4 h-4 left-1 bottom-1 bg-neutral-50 dark:bg-neutral-400 rounded-full duration-300;
+  position: absolute;
+  left: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: url("/pattern/landscape.webp") no-repeat;
+  background-size: 100% 100%;
+  opacity: var(--painting-opacity, .86);
+  filter: var(--painting-filter, none);
 }
 
-/* Textarea */
-textarea {
-  @apply w-full p-2 bg-neutral-100 dark:bg-neutral-800 rounded-md outline-none text-neutral-900 dark:text-neutral-100;
-  @apply focus:ring-2 focus:ring-amber-500;
+.studio::before {
+  top: 61px;
+  width: clamp(550px, 100vw - 596px, 1160px);
+  aspect-ratio: 1.5;
+  mask-image: linear-gradient(to bottom, transparent, black 9% 50%, transparent 61%), linear-gradient(to right, black 34%, transparent 75%);
+  mask-composite: intersect;
 }
 
-textarea:disabled {
-  @apply bg-neutral-200 dark:bg-neutral-800/50 text-neutral-500 dark:text-neutral-400;
+.studio::after {
+  bottom: 0;
+  width: 100%;
+  height: min(100%, 62vw, 1080px);
+  background-position: center bottom;
+  mask-image: linear-gradient(to top, black 20%, transparent 47%);
+}
+
+main {
+  margin: auto;
+  width: min(calc(100% - 100px), 1072px);
+  display: grid;
+  grid-template-columns: 1.07fr 1fr;
+  align-items: center;
+  gap: clamp(56px, 9vw, 140px);
+  padding-block: 24px 38px;
+}
+
+.display {
+  container-name: display;
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(24px, 4.4vh, 48px);
+  min-width: 0;
+}
+
+.mount { width: min(92%, clamp(385px, 60svh, 466px)); }
+.panel {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  container: panel / inline-size;
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
+  border: 1px solid color-mix(in srgb, var(--border) 85%, transparent);
+  border-radius: 18px;
+  padding: 30px clamp(25px, 2.5vw, 36px) 24px;
+  box-shadow: var(--shadow);
+}
+
+/* Both forms size the same grid track, including when one is inert. */
+.panel .editor, .panel .composer {
+  grid-area: 2 / 1;
+  min-width: 0;
+  transition: opacity 180ms, transform 260ms var(--ease);
+}
+.panel [inert] {
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(2px);
+}
+
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 40px;
+  margin-bottom: 21px;
+}
+
+.style-toggle, .title-style { display: none; }
+
+.panel-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font: 38px/1.2 var(--kai);
+}
+
+.imprint {
+  writing-mode: vertical-rl;
+  color: var(--accent);
+  border: 1px solid;
+  border-radius: 3px;
+  letter-spacing: .02em;
+  font-size: 14px;
+  line-height: 1.13;
+  padding: 2px 0;
+  rotate: 4deg;
+}
+
+.form-error {
+  font-size: 13px;
+  color: var(--accent);
+}
+
+.notice {
+  position: fixed;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  bottom: calc(36px + env(safe-area-inset-bottom));
+  left: 50%;
+  translate: -50% 0;
+  background: var(--ink);
+  color: var(--surface);
+  max-width: 90vw;
+  width: max-content;
+  padding: 12px 20px;
+  border-radius: 10px;
+  font-size: 14px;
+  z-index: 2;
+  box-shadow: var(--shadow);
+  pointer-events: none;
+}
+
+.notice-enter-active { transition: opacity 200ms, transform 310ms var(--ease); }
+.notice-leave-active { transition: opacity 160ms, transform 160ms ease-in; }
+.notice-enter-from, .notice-leave-to { opacity: 0; transform: translateY(4px); }
+
+@media (min-width: 881px) and (max-height: 840px) {
+  .studio :deep(.masthead) { padding-block: 17px; }
+  main { padding-block: 9px 18px; }
+  .panel { padding-block: 24px 18px; }
+  .display { gap: 26px; }
+  .studio :deep(footer) { padding-block: 18px; }
+}
+
+@media (min-width: 881px) and (max-height: 745px) {
+  .studio :deep(.masthead) { padding-block: 13px; }
+  main { padding-block: 8px 12px; }
+  .panel { padding-block: 22px 16px; }
+  .display { gap: 22px; }
+  .studio :deep(footer) { padding-block: 14px; }
+}
+
+@media (min-width: 881px) and (max-width: 1100px) {
+  main { width: 89%; gap: 5vw; grid-template-columns: 1fr minmax(370px, 1fr); }
+  .studio::before { width: 46vw; }
+  .panel { padding-inline: 23px; }
+}
+
+@media (max-width: 880px) {
+  main {
+    grid-template-columns: minmax(0, 1fr);
+    width: min(92%, 490px);
+    gap: 22px;
+    padding-block: 26px 8px;
+  }
+  .studio::before { width: min(90%, 467px); top: 62px; }
+  .studio::after { bottom: 48px; height: 47%; background-size: cover; background-position: 10% bottom; mask-image: linear-gradient(to top, transparent, black 8% 22%, transparent 44%); }
+  .display { gap: 20px; scroll-margin-block: 12px; }
+  .mount { width: min(78%, 360px, 39svh); }
+  .style-toggle {
+    display: inline-flex;
+    font-size: 14px;
+    padding-inline: 8px;
+    margin-right: -8px;
+    color: var(--muted);
+  }
+  .panel .settings {
+    grid-area: 2 / 1;
+    transition: opacity 200ms, transform 280ms var(--ease), visibility 200ms;
+  }
+  .panel:not(.styling) .settings, .styling .composer {
+    visibility: hidden;
+    pointer-events: none;
+    transform: translateY(2px);
+    opacity: 0;
+  }
+  .styling .title-text { display: none; }
+  .styling .title-style { display: inline; }
+  .panel .settings { display: flex; flex-direction: column; justify-content: space-evenly; margin-top: 0; padding: 0; border: none; }
+}
+
+@media (max-width: 550px) {
+  main { padding-top: 12px; gap: 15px; }
+  .display { gap: 12px; }
+  .mount { width: min(78%, clamp(200px, 82svh - 375px, 39svh)); }
+  .panel { padding: 14px 19px 19px; border-radius: 15px; }
+  .panel-header { margin-bottom: 10px; }
+  .panel-title { font-size: 29px; gap: 7px; }
+  .imprint { font-size: 11px; }
+  .studio::after { background-position: 3% bottom; height: 50%; }
+}
+@media (max-width: 550px) and (max-height: 710px) {
+  .mount { width: min(77%, clamp(150px, 83svh - 332px, 245px)); }
+  .studio::before { width: 79vw; }
+  main { gap: 10px; padding-top: 3px; }
+  .display { gap: 7px; }
+  .panel { padding-block: 10px 14px; }
+  .panel-header { margin-bottom: 6px; }
+  .panel-title { font-size: 26px; }
+}
+
+@media (max-width: 550px) and (max-height: 600px) {
+  .studio :deep(.masthead) { padding-block: 9px; }
+  .studio::before { top: 52px; }
 }
 </style>

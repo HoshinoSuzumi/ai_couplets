@@ -19,7 +19,8 @@ export default defineNuxtConfig({
     "nuxt-gtag",
   ],
   site: {
-    name: "AI 对联生成器",
+    name: "春联小铺",
+    defaultLocale: "zh-CN",
   },
   ogImage: false,
   gtag: {

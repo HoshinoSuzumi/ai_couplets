@@ -1,1 +1,170 @@
 @import "tailwindcss";
+
+/* Masthead and example glyphs fit in 16 KB. Other characters load on demand. */
+@font-face {
+  font-family: "Spring Preview";
+  src: url("/fonts/spring-kai-preview.woff2") format("woff2");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Spring Kai";
+  src: url("@fontsource/ma-shan-zheng/files/ma-shan-zheng-chinese-simplified-400-normal.woff2") format("woff2");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Spring Cao";
+  src: url("@fontsource/zhi-mang-xing/files/zhi-mang-xing-chinese-simplified-400-normal.woff2") format("woff2");
+  font-display: swap;
+}
+
+:root {
+  --kai: "Spring Preview", "Spring Kai", "Kaiti SC", STKaiti, KaiTi, serif;
+  --cao: "Spring Cao", "Kaiti SC", STKaiti, KaiTi, serif;
+  --song: "Songti SC", STSong, SimSun, "Noto Serif CJK SC", serif;
+  --paper: #f9f5ed;
+  --surface: #fffdf8;
+  --ink: #2d2621;
+  --muted: #75695d;
+  --light-ink: #817465;
+  --border: #e4dbcc;
+  --wash: #f5efe5;
+  --field: #fffefa;
+  --accent: #b33023;
+  --accent-wash: #fbece5;
+  --button: #be3424;
+  --shadow: 0 16px 44px -18px #64411829, 0 3px 8px #49290906;
+  --ease: cubic-bezier(.22, .76, .25, 1);
+  --fast: 150ms;
+  --normal: 280ms;
+  --slow: 480ms;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  text-rendering: optimizeLegibility;
+}
+
+:root.dark {
+  color-scheme: dark;
+  --paper: #24221f;
+  --surface: #322e29;
+  --ink: #f8f0df;
+  --muted: #c1b5a3;
+  --light-ink: #ab9d8b;
+  --border: #514a41;
+  --wash: #403a32;
+  --field: #2c2824;
+  --accent: #ff9780;
+  --accent-wash: #51362f;
+  --button: #bc3928;
+  --shadow: 0 16px 44px -18px #130c07a1;
+  --painting-filter: invert(1) hue-rotate(173deg);
+  --painting-opacity: .32;
+  --seal-filter: brightness(1.45) saturate(.85);
+  --swatch-ring: #f2e7d2;
+  --swatch-shadow: 0 0 0 1px #857a68;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+}
+
+::selection {
+  color: white;
+  background: #ae362d;
+}
+
+button, a {
+  touch-action: manipulation;
+  transition: color var(--fast), background-color var(--fast), border-color var(--fast);
+}
+
+button {
+  cursor: pointer;
+  user-select: none;
+}
+
+button:disabled {
+  cursor: default;
+}
+
+button:disabled:not(.sheet) {
+  opacity: .65;
+}
+
+.ui-action:active:not(:disabled), .icon-action:active:not(:disabled) {
+  background-color: var(--wash);
+  color: var(--accent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+
+.iconify {
+  flex-shrink: 0;
+  font-size: 1.25em;
+}
+
+.ui-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 40px;
+  border-radius: 8px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.icon-action {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+}
+
+@media (hover: hover) {
+  .ui-action:hover:not(:disabled), .icon-action:hover:not(:disabled) {
+    color: var(--accent);
+    background-color: var(--accent-wash);
+  }
+  a:hover { color: var(--accent); }
+}
+
+dialog {
+  margin: auto;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  width: min(460px, calc(100vw - 32px));
+  box-shadow: var(--shadow);
+  overflow: visible;
+}
+dialog[open] { animation: open-dialog 325ms var(--ease); }
+dialog::backdrop { background: rgb(35 27 17 / 34%); backdrop-filter: blur(4px); }
+body:has(dialog[open]) { overflow: hidden; }
+@keyframes open-dialog {
+  from { opacity: 0; transform: translateY(5px); }
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.spinning { animation: spin .9s linear infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}

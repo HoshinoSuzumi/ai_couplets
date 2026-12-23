@@ -1,40 +1,60 @@
 <script lang="ts" setup>
-defineProps({
-  soft: Boolean,
-  disabled: Boolean,
-  loading: Boolean,
-  block: Boolean,
-});
+defineProps<{ soft?: boolean; disabled?: boolean; loading?: boolean }>();
 </script>
 
 <template>
   <button
-    :class="{ soft, disabled, loading, 'w-full justify-center': block }"
+    class="action-button"
+    :class="{ soft, loading }"
     :disabled="disabled || loading"
+    :aria-busy="loading || undefined"
   >
-    <slot></slot>
-    <Icon v-if="loading" name="svg-spinners:90-ring-with-bg" class="text-lg" />
+    <Icon v-if="loading" name="tabler:loader-2" class="spinning" aria-hidden="true" />
+    <slot v-else name="icon" />
+    <slot />
   </button>
 </template>
 
 <style scoped>
-@reference "tailwindcss";
-
-button {
-  @apply px-4 py-2 bg-amber-500 text-white rounded-md font-medium flex items-center gap-1 select-none cursor-pointer transition-all duration-300;
-  @apply hover:bg-amber-600;
+.action-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  width: 100%;
+  height: 52px;
+  border: 1px solid #a82b20;
+  border-radius: 9px;
+  color: #fffbf0;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: .1em;
+  background: var(--button);
+  box-shadow: inset 0 1px 1px #fff2, 0 2px 4px #971f1012;
+  transition: background-color 180ms ease;
 }
 
-button.soft {
-  @apply bg-amber-100/30 dark:bg-amber-100/10 backdrop-blur-lg text-amber-500;
-  @apply hover:bg-amber-100/70 dark:hover:bg-amber-100/20;
+.soft {
+  font-weight: 500;
+  border-color: var(--border);
+  background: var(--field);
+  color: var(--ink);
+  box-shadow: none;
 }
 
-button:disabled {
-  @apply bg-neutral-200 text-neutral-500 cursor-not-allowed dark:bg-neutral-800 dark:text-neutral-400;
+@media (hover: hover) {
+  .action-button:not(.soft):hover:not(:disabled) {
+    background-color: color-mix(in srgb, var(--button) 94%, black);
+  }
+  .soft:hover:not(:disabled) {
+    background-color: var(--wash);
+  }
 }
 
-button.loading {
-  @apply cursor-wait;
+.action-button:not(.soft):active:not(:disabled) {
+  background-color: color-mix(in srgb, var(--button) 89%, black);
 }
+.soft:active:not(:disabled) { background-color: var(--border); }
+.action-button:disabled:not(.loading) { opacity: .57; }
+.loading { cursor: wait; }
 </style>
