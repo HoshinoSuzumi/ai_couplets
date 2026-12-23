@@ -948,7 +948,7 @@ defineExpose({ show });
 
     <header class="scene-header">
       <div class="header-left">
-        <h2 id="scene-title">实景试贴</h2>
+        <h2 id="scene-title">实景预览</h2>
         <span v-if="hasPhoto" class="photo-meta" :title="photoName">
           {{ photoName }} · {{ naturalWidth }}×{{ naturalHeight }}
         </span>
@@ -1009,7 +1009,7 @@ defineExpose({ show });
         <button
           type="button"
           class="icon-action"
-          aria-label="关闭实景试贴"
+          aria-label="关闭实景预览"
           @click="dialog?.close()"
         >
           <Icon name="tabler:x" />
