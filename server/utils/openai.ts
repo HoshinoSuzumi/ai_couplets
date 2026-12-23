@@ -1,4 +1,4 @@
-import type { GeneratedCouplet } from "~/types";
+import type { GeneratedCouplet } from "#shared/types";
 import OpenAI from "openai";
 
 const openai = new OpenAI({

@@ -18,8 +18,10 @@ defineProps({
 </template>
 
 <style scoped>
+@reference "tailwindcss";
+
 button {
-  @apply px-4 py-2 bg-amber-500 text-white rounded-md font-medium flex items-center gap-1 select-none transition-all duration-300;
+  @apply px-4 py-2 bg-amber-500 text-white rounded-md font-medium flex items-center gap-1 select-none cursor-pointer transition-all duration-300;
   @apply hover:bg-amber-600;
 }
 

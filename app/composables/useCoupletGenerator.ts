@@ -1,4 +1,4 @@
-import type { GeneratedCouplet } from "~/types";
+import type { GeneratedCouplet } from "#shared/types";
 
 export const useCoupletGenerator = () => {
   return {

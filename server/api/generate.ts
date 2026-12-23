@@ -1,4 +1,4 @@
-import { generateCouplet } from "~/utils/openai";
+import { generateCouplet } from "../utils/openai";
 
 export default defineEventHandler(async (e) => {
   const query = getQuery(e);

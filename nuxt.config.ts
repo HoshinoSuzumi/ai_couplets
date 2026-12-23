@@ -1,9 +1,14 @@
+import tailwindcss from "@tailwindcss/vite";
+
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
-  compatibilityDate: "2024-11-01",
+  compatibilityDate: "2026-12-23",
   devtools: { enabled: true },
+  css: ["~/assets/css/main.css"],
+  vite: {
+    plugins: [tailwindcss()],
+  },
   modules: [
-    "@nuxtjs/tailwindcss",
     "@pinia/nuxt",
     "pinia-plugin-persistedstate",
     "@nuxt/fonts",
@@ -13,6 +18,10 @@ export default defineNuxtConfig({
     "@nuxt/icon",
     "nuxt-gtag",
   ],
+  site: {
+    name: "AI 对联生成器",
+  },
+  ogImage: false,
   gtag: {
     id: "G-0FNJ9942NH",
   },

@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import type { Couplet } from "~/types";
+import type { Couplet } from "#shared/types";
 
 defineProps({
   couplet: {
@@ -78,6 +78,7 @@ defineExpose({ coupletsRef });
 </template>
 
 <style scoped>
+@reference "tailwindcss";
 .couplets {
   background-blend-mode: multiply;
   background-image: url("/pattern/paper.png");

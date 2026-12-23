@@ -1,7 +1,7 @@
 <script lang="ts" setup>
-import { toBlob, toPng } from "html-to-image";
+import { toBlob } from "html-to-image";
 import { useClipboardItems } from "@vueuse/core";
-import { type Couplet } from "~/types";
+import type { Couplet } from "#shared/types";
 
 useHead({
   title: "生成对联",
@@ -266,6 +266,7 @@ onMounted(() => {
 </template>
 
 <style>
+@reference "tailwindcss";
 /* Toggle */
 .toggle {
   position: relative;
